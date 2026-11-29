@@ -97,8 +97,13 @@ class GeminiClient:
             try:
                 # One deadline for the whole attempt. httpx's own timeouts are per phase (connect, each
                 # read...), so a server trickling bytes could otherwise hold an attempt open far longer.
+                # The per-request timeout matters too: the shared AsyncClient's default is 5 s per read, and a
+                # cards call can take longer than that before its first byte. Without it, httpx gave up after 5 s
+                # and this reported a 90 s timeout (live, 2026-11-29: two "timeouts" in 10.8 s).
                 async with asyncio.timeout(options.attempt_timeout):
-                    response = await self._http.post(url, json=body, headers=headers)
+                    response = await self._http.post(
+                        url, json=body, headers=headers, timeout=httpx.Timeout(options.attempt_timeout)
+                    )
             except (TimeoutError, httpx.TimeoutException) as ex:
                 # asyncio.timeout turns its own cancellation into TimeoutError. A cancellation from outside
                 # (the client went away) stays CancelledError, which isn't caught here: it is never retried.

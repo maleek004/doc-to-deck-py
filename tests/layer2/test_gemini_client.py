@@ -296,6 +296,17 @@ async def test_a_timeout_then_an_overload_still_gets_the_other_retries(client, g
     assert gemini.call_count == 3  # the timeout limit is its own; other transient failures use max_retries
 
 
+async def test_each_request_carries_the_attempt_deadline_not_the_shared_clients_5_s(client, gemini):
+    # The app and the eval CLI share one httpx.AsyncClient() whose default is 5 s per read. A cards call can take
+    # longer than that to start answering; httpx then gave up and it was reported as a 90 s timeout (2026-11-29).
+    gemini.return_value = ok()
+
+    await client.complete(REQUEST)
+
+    timeout = gemini.calls.last.request.extensions["timeout"]
+    assert timeout == dict.fromkeys(("connect", "read", "write", "pool"), GeminiOptions(api_key=KEY).attempt_timeout)
+
+
 def test_the_default_deadline_leaves_room_for_a_big_batch():
     assert GeminiOptions(api_key=KEY).attempt_timeout >= 90
 
