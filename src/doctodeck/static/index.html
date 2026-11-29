@@ -236,8 +236,10 @@
         : "";
       const c = body.credits;
       const held = c.cardsHeldBack ? ` ${c.cardsHeldBack} more card(s) held back: not enough credits.` : "";
-      const paid = ` Charged ${c.totalCredits} credits (${c.ingestCredits} for the text, ${c.cardCredits} for the cards); ` +
-        `${c.balanceAfter} left.${held}`;
+      const paid = body.usage.cached
+        ? ` No credits charged: these cards came from the cache. ${c.balanceAfter} left.`
+        : ` Charged ${c.totalCredits} credits (${c.ingestCredits} for the text, ${c.cardCredits} for the cards); ` +
+          `${c.balanceAfter} left.${held}`;
       $("generate-status").textContent = `${body.cards.length} card(s). ${usageText(body.usage)}.${paid}${cut}`;
       body.cards.forEach((c, i) =>
         addRow($("cards").tBodies[0], [i + 1, c.moduleTitle, c.front, c.back, c.qualityScore, c.qualityFlags.join(", ")]));

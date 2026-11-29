@@ -37,8 +37,13 @@ class AsReal:
         self._inner.returns(PLAN_JSON) if request.purpose == "plan" else None
         result = await self._inner.complete(request)
         usage = result.usage.model_copy(
-            update={"model": self.model, "prompt_tokens": self.tokens[0], "completion_tokens": self.tokens[1]}
-        )
+            update={
+                "model": self.model,
+                "prompt_tokens": self.tokens[0],
+                "completion_tokens": self.tokens[1],
+                "latency_ms": 5_000,
+            }
+        )  # 5 s, as a slow provider would report: a cache hit must not inherit it in the ledger
         return LlmResult(result.data, usage)
 
 
@@ -130,6 +135,8 @@ async def test_a_cache_hit_is_recorded_as_a_call_that_cost_nothing(ledger, tmp_p
     assert (miss.cached, hit.cached) == (False, True)
     assert miss.cost_usd > 0 and hit.cost_usd == 0.0
     assert hit.prompt_tokens == miss.prompt_tokens  # the tokens the answer was made with, not what we paid for
+    assert miss.latency_ms == 5_000
+    assert hit.latency_ms < 1_000  # what this call took, not the original call's 5 s
 
 
 async def test_an_unpriced_real_model_is_recorded_as_unpriced(ledger):

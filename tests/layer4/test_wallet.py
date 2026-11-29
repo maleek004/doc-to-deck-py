@@ -13,6 +13,7 @@ from doctodeck.costs.billing import InsufficientCredits, generate_charged
 from doctodeck.costs.credits import generation_credits, ingest_credits
 from doctodeck.costs.ledger import deck_scope
 from doctodeck.costs.wallet import Wallet
+from doctodeck.llm.cache import CachingLlmClient, ResponseCache
 from doctodeck.llm.contracts import LlmErrorCode, LlmRequest, LlmResult
 from doctodeck.llm.fake import FakeLlmClient
 from doctodeck.llm.registry import LlmRegistry
@@ -231,6 +232,22 @@ async def test_extra_cards_the_balance_cannot_cover_are_held_back(wallet_at):
 
     assert len(result.cards) == 4
     assert (result.credits.cards_held_back, result.credits.total_credits, result.credits.balance_after) == (2, 6, 0)
+
+
+async def test_a_generate_served_from_the_cache_charges_no_credits(wallet_at, tmp_path):
+    from tests.layer4.test_ledger import AsReal
+
+    cached = CachingLlmClient(AsReal(provider="claude"), ResponseCache(tmp_path / "cache.sqlite3"))
+    wallet = wallet_at(50)
+    request = generate_request(TWO_MODULES, provider="claude")
+
+    first = await generate_charged(generator(cached), wallet, request, PipelineOptions())
+    again = await generate_charged(generator(cached), wallet, request, PipelineOptions())
+
+    assert (first.usage.cached, first.credits.total_credits) == (False, DEMO_COST)
+    assert (again.usage.cached, again.credits.total_credits, again.credits.balance_after) == (True, 0, 50 - DEMO_COST)
+    assert len(again.cards) == len(first.cards)
+    assert sum(t.action == "generate" for t in await wallet.transactions()) == 1
 
 
 async def test_a_cancellation_after_the_cards_exist_still_charges(wallet_at):

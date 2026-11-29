@@ -222,8 +222,11 @@ class LedgerLlmClient:
         # asyncio.CancelledError (the client went away mid-call) isn't caught: nothing to record yet. Keeping the
         # record of a call that *did* finish even if the request is cancelled is the charge's problem (4.2: shield).
         usage = result.usage
+        # A cache hit carries the original call's usage, latency included. The ledger records what this call took
+        # (milliseconds), so a deck's time in panel 4 is what the user waited, not what the first run waited.
+        latency = round((time.perf_counter() - started) * 1000) if usage.cached else usage.latency_ms
         await self._record(
-            request, usage.model, usage.prompt_tokens, usage.completion_tokens, usage.cached, usage.latency_ms, "ok"
+            request, usage.model, usage.prompt_tokens, usage.completion_tokens, usage.cached, latency, "ok"
         )
         return result
 

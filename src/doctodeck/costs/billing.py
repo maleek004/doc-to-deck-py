@@ -6,7 +6,8 @@ The pre-flight is advisory: it turns away a request that clearly can't pay befor
 provider. It can't promise anything, because other requests may spend the balance while this one waits on the
 model. The atomic charge is the only real check; if it fails, the cards aren't returned (402).
 
-A failed LLM call charges nothing (the exception skips the settle). A cancelled one (the client went away
+A failed LLM call charges nothing (the exception skips the settle), and neither does an answer served from the
+response cache: no provider was paid for it. A cancelled one (the client went away
 mid-call) charges nothing either. But once the cards exist, we've paid the provider, so the charge must happen
 even if the request is cancelled now: `asyncio.shield` runs the settle step as its own task, which a
 cancellation of the request doesn't reach. (AnkiX passes `CancellationToken.None` to the deduction.)
@@ -75,6 +76,13 @@ async def generate_charged(
 
 
 async def _settle(wallet: Wallet, result: GenerateResult, ingest: int, target: int) -> ChargedGenerateResult:
+    if result.usage.cached:
+        # Served from the response cache: the provider wasn't paid, so the user isn't charged. (The same deck asked
+        # for twice costs credits once.)
+        free = GenerationCharge(ingest_credits=0, card_credits=0, total_credits=0, cards_held_back=0,
+                                balance_after=await wallet.balance())  # fmt: skip
+        return ChargedGenerateResult(**dict(result), credits=free)
+
     # The model may return more cards than asked for. Every card returned is paid for; extras the balance can't
     # cover are held back, but never below the number asked for, which the pre-flight said was affordable.
     cards = result.cards
