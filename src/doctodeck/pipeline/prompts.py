@@ -114,7 +114,7 @@ Rules:
 @dataclass(frozen=True)
 class PromptSet:
     """One named version of both prompts. The eval runner (3.4) runs the golden set under a version and compares
-    versions; the app always uses DEFAULT_PROMPTS. To try a change, add a new version: don't edit one in place, or
+    versions; the app uses DEFAULT_PROMPTS (v2). To try a change, add a new version: don't edit one in place, or
     old runs stop being comparable (the runner records `fingerprint()` to catch exactly that)."""
 
     version: str
@@ -141,9 +141,11 @@ _SAMPLE_CARDS_INPUT = CardsPromptInput(
 
 PROMPT_SETS: dict[str, PromptSet] = {
     "v1": PromptSet("v1", plan_request, cards_request),
-    "v2": PromptSet("v2", plan_request, cards_request_v2),  # cards prompt only; the app stays on v1 until v2 wins
+    "v2": PromptSet("v2", plan_request, cards_request_v2),  # cards prompt only
 }
-DEFAULT_PROMPTS = PROMPT_SETS["v1"]
+# v2 since 2026-11-29: on Claude Haiku, two fresh runs each, fact coverage 85 to 87% (v1) vs 92 to 96% (v2),
+# no must-not hits, for about 17% more tokens. v1 stays, so the eval runner can still measure against it.
+DEFAULT_PROMPTS = PROMPT_SETS["v2"]
 
 
 def read_input[T: BaseModel](user_prompt: str, input_type: type[T]) -> T:

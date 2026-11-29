@@ -27,11 +27,12 @@ from doctodeck.llm.contracts import LlmError, LlmErrorCode, LlmRequest, LlmResul
 from doctodeck.llm.fake import FakeLlmClient
 from doctodeck.llm.registry import LlmRegistry
 from doctodeck.pipeline import prompts
-from doctodeck.pipeline.prompts import DEFAULT_PROMPTS, PromptSet
+from doctodeck.pipeline.prompts import DEFAULT_PROMPTS, PROMPT_SETS, PromptSet
 
 CASES = load_golden_set()
 NOW = datetime(2026, 11, 28, 9, 30, 0, tzinfo=UTC)
-SETTINGS = EvalSettings(provider="fake", prompts=DEFAULT_PROMPTS)
+# Pinned to v1, not the app's default: these tests check the runner, and run ids and edited sets below name v1.
+SETTINGS = EvalSettings(provider="fake", prompts=PROMPT_SETS["v1"])
 
 
 class Flaky:
@@ -71,7 +72,7 @@ async def test_a_run_writes_a_header_a_line_per_case_and_a_summary(tmp_path):
     assert kinds(run.path) == ["run", "deck", "deck", "deck", "deck", "deck", "summary"]
     header = run.header
     assert (header.provider, header.model, header.prompt_version) == ("fake", "fake-demo", "v1")
-    assert header.prompt_fingerprint == DEFAULT_PROMPTS.fingerprint()
+    assert header.prompt_fingerprint == SETTINGS.prompts.fingerprint()
     assert header.cases == [case.id for case in CASES]
     assert run.complete and run.stopped is None
     assert run.summary.complete

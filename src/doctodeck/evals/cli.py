@@ -1,6 +1,6 @@
 """`doctodeck-eval`: run the golden set, resume a stopped run, and report on runs.
 
-    uv run doctodeck-eval run --provider fake --prompt v1
+    uv run doctodeck-eval run --provider fake               # the app's prompt version (v2)
     uv run doctodeck-eval run --provider gemini --prompt v1         # real calls, through the response cache
     uv run doctodeck-eval run --resume evals/runs/<id>.jsonl         # after a rate limit, carry on
     uv run doctodeck-eval report evals/runs/<a>.jsonl evals/runs/<b>.jsonl --out evals/report.md
@@ -29,7 +29,7 @@ from doctodeck.evals.runner import EvalSettings, RunFile, RunFileError, read_run
 from doctodeck.llm.cache import ResponseCache
 from doctodeck.llm.contracts import LlmError
 from doctodeck.llm.registry import build_registry
-from doctodeck.pipeline.prompts import PROMPT_SETS
+from doctodeck.pipeline.prompts import DEFAULT_PROMPTS, PROMPT_SETS
 
 RUNS_DIR = GOLDEN_DIR.parent / "runs"
 DEFAULT_CACHE = Path("data/llm-cache.sqlite3")
@@ -42,7 +42,12 @@ def _parser() -> argparse.ArgumentParser:
 
     run = commands.add_parser("run", help="run the golden set (or resume a stopped run)")
     run.add_argument("--provider", default="fake", help="fake, gemini or claude (default: fake)")
-    run.add_argument("--prompt", default="v1", choices=sorted(PROMPT_SETS), help="prompt version (default: v1)")
+    run.add_argument(
+        "--prompt",
+        default=DEFAULT_PROMPTS.version,
+        choices=sorted(PROMPT_SETS),
+        help=f"prompt version (default: {DEFAULT_PROMPTS.version}, the app's)",
+    )
     run.add_argument("--cases", help="comma-separated case ids (default: all)")
     run.add_argument("--resume", type=Path, metavar="RUN_FILE", help="carry on a stopped run")
     run.add_argument("--runs-dir", type=Path, default=RUNS_DIR, help=argparse.SUPPRESS)

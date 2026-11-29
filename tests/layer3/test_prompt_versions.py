@@ -25,9 +25,9 @@ def test_v2_changes_only_the_cards_user_prompt():
     assert "about 3 flashcards" in v1.user_prompt and "about 3 flashcards" in v2.user_prompt  # same card count
 
 
-def test_v2_has_its_own_fingerprint_and_the_app_stays_on_v1():
+def test_v2_has_its_own_fingerprint_and_is_the_apps_default():
     assert V1.fingerprint() != V2.fingerprint()
-    assert DEFAULT_PROMPTS is V1
+    assert DEFAULT_PROMPTS is V2  # since 2026-11-29; v1 stays for comparison runs
 
 
 def test_the_fake_reads_a_v2_prompt():
