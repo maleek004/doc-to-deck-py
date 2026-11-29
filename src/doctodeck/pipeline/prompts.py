@@ -90,6 +90,27 @@ Rules:
     return LlmRequest("cards", CARDS_SYSTEM, prompt, CardsOutput)
 
 
+def cards_request_v2(data: CardsPromptInput) -> LlmRequest[CardsOutput]:
+    """v2 (2026-11-29): the same system prompt and card count as v1; only the user prompt's rules change. Written
+    against what v1 missed on Claude Haiku, in general terms rather than the golden set's own facts (that would be
+    teaching to the test): v1 spent cards on a second detail of one idea while skipping another idea, dropped one
+    side of a comparison or one of two alternatives, and wrote a card about how to run the examples."""
+    prompt = f"""\
+Write about {data.target_card_count} flashcards in total from the text below, spread across the modules.
+Rules:
+1. Set each card's moduleIndex to the module (from the input) whose topic it tests.
+2. Breadth first: give every distinct key idea in a module one card before giving any idea a second card.
+3. When the text contrasts two things (X versus Y), write a card on the difference between them.
+4. When the text gives two or more alternatives or mechanisms for the same job, cover each of them.
+5. When the text works an example to show an effect, keep the numbers that show it.
+6. Skip what isn't the subject itself: how to install or run the examples, notes about the document, credits,
+   disclaimers and further reading.
+
+{INPUT_MARKER}
+{data.model_dump_json(by_alias=True)}"""
+    return LlmRequest("cards", CARDS_SYSTEM, prompt, CardsOutput)
+
+
 @dataclass(frozen=True)
 class PromptSet:
     """One named version of both prompts. The eval runner (3.4) runs the golden set under a version and compares
@@ -120,6 +141,7 @@ _SAMPLE_CARDS_INPUT = CardsPromptInput(
 
 PROMPT_SETS: dict[str, PromptSet] = {
     "v1": PromptSet("v1", plan_request, cards_request),
+    "v2": PromptSet("v2", plan_request, cards_request_v2),  # cards prompt only; the app stays on v1 until v2 wins
 }
 DEFAULT_PROMPTS = PROMPT_SETS["v1"]
 
