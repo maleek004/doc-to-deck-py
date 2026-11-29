@@ -19,10 +19,18 @@ def test_a_front_that_is_not_a_question_is_an_ambiguous_cue():
     assert QualityFlag.AMBIGUOUS_CUE in flags
 
 
-def test_a_long_answer_word_repeated_in_the_question_is_a_leak():
+def test_an_answer_that_only_repeats_the_question_is_a_leak():
+    _, flags = check("What is the stroma, the fluid around the thylakoids?", "The stroma.")
+
+    assert QualityFlag.ANSWER_LEAK in flags
+
+
+def test_sharing_words_with_the_question_is_not_a_leak():
+    # AnkiX's rule (and this gate's until 2026-11-29) flagged this: "keyword" and "suspends" are on both sides.
+    # But the answer, "await", isn't in the question.
     _, flags = check("What keyword suspends a coroutine until a result is ready?", "The await keyword suspends it.")
 
-    assert QualityFlag.ANSWER_LEAK in flags  # "keyword" and "suspends" appear on both sides
+    assert QualityFlag.ANSWER_LEAK not in flags
 
 
 def test_an_answer_over_250_characters_needs_review_on_its_own():

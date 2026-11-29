@@ -23,10 +23,23 @@ _QUESTION_STARTS = tuple(
         "Define", "Explain", "Describe", "Compare", "Identify", "Name",
     )
 )  # fmt: skip
-_STOP_WORDS = frozenset(
-    {"because", "through", "between", "against", "without", "example", "explains", "provides", "including"}
+# Words that carry no answer on their own: an answer made only of these and of the question's words says nothing new.
+_COMMON_WORDS = frozenset({
+    "a", "an", "the", "and", "or", "but", "nor", "so", "yet", "of", "to", "in", "on", "at", "by", "for", "from",
+    "with", "without", "into", "onto", "over", "under", "as", "than", "then", "is", "are", "was", "were", "be",
+    "been", "being", "am", "do", "does", "did", "has", "have", "had", "can", "could", "may", "might", "must",
+    "shall", "should", "will", "would", "it", "its", "this", "that", "these", "those", "there", "here", "which",
+    "what", "who", "whom", "whose", "when", "where", "why", "how", "not", "only", "also", "just", "very", "each",
+    "every", "any", "all", "some", "both", "either", "neither", "one", "ones", "such", "same", "other", "another",
+    "more", "most", "less", "least", "much", "many", "about", "after", "before", "during", "while", "because",
+    "through", "between", "against",
+})  # fmt: skip
+_WORDS = re.compile(r"\w+(?:[-']\w+)*")  # keeps max-age, no-store and If-None-Match whole
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+# A question that asks for a quantity, so a number given in the question can be the answer itself.
+_ASKS_FOR_A_NUMBER = re.compile(
+    r"\b(how (many|much|long|often|old|far)|what (year|number|percentage|percent|amount|rate))\b", re.IGNORECASE
 )
-_WORD_SEPARATORS = re.compile(r"[\s.,;:()\"'`]+")
 _NON_WORD = re.compile(r"[^\w\s]")
 _SPACES = re.compile(r"\s+")
 
@@ -65,15 +78,33 @@ def evaluate(front: str, back: str, earlier_fronts: Iterable[str]) -> tuple[Qual
 
 
 def _leaks_answer(front: str, back: str) -> bool:
-    """The whole answer appears in the question, or a long, meaningful word from the answer does."""
-    front_folded = front.casefold()
-    if back.casefold() in front_folded:
+    """True when the question already gives the answer away. Two ways:
+
+    1. The answer adds no new information: every content word in it is already in the question (an answer
+       found whole in the question is the extreme case). "What is the stroma, the fluid around thylakoids?" →
+       "The stroma."
+    2. The question asks for a number and already contains the answer's first one. "With max-age=600, for how
+       many seconds does it stay fresh?" → "600 seconds."
+
+    Sharing words is not a leak. A good answer restates its subject ("How does no-cache differ from no-store?" →
+    "no-cache lets a cache store…"); the rule ported from AnkiX flagged any 7+ letter answer word found in the
+    question, which flagged most comparison cards (2026-11-29: 35% of Claude's v2 cards, about one real leak)."""
+    front_folded, back_folded = front.casefold(), back.casefold()
+    if back_folded in front_folded:
         return True
-    return any(
-        word.casefold() in front_folded
-        for word in _WORD_SEPARATORS.split(back)
-        if len(word) >= 7 and word.lower() not in _STOP_WORDS
-    )
+
+    known = {_stem(word) for word in _WORDS.findall(front_folded)}
+    new = [w for w in _WORDS.findall(back_folded) if w not in _COMMON_WORDS and _stem(w) not in known]
+    if not new:
+        return True
+
+    numbers = _NUMBER.findall(back)
+    return bool(numbers and _ASKS_FOR_A_NUMBER.search(front) and numbers[0] in _NUMBER.findall(front))
+
+
+def _stem(word: str) -> str:
+    """Plural to singular, roughly: "consuls" and "consul" are the same word here."""
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
 
 
 def _normalize(text: str) -> str:
