@@ -10,7 +10,7 @@ cards = { min = 6, max = 20 }
 [[facts]]
 id = "inputs-outputs"
 text = "Photosynthesis turns carbon dioxide and water into glucose, releasing oxygen."
-terms = ["glucose|C6H12O6", "oxygen|O2"]
+terms = ["glucose|C6H12O6", "oxygen|O2|6O2"]  # 6O2: the equation's coefficient makes it another whole word
 
 [[facts]]
 id = "chloroplast"

@@ -146,6 +146,13 @@ def test_a_rule_needs_all_of_its_terms():
     assert not rule.matches("An ETag check.")
 
 
+def test_the_equation_card_covers_photosynthesis_inputs_and_outputs():
+    """Every Claude and Gemini run wrote this card, and it went uncovered: "6O2" isn't the whole word "O2"."""
+    rule = next(fact for fact in BY_ID["photosynthesis"].expect.facts if fact.id == "inputs-outputs")
+
+    assert rule.matches("What is the overall equation for photosynthesis? 6CO2 + 6H2O + light → C6H12O6 + 6O2")
+
+
 def test_an_empty_alternative_is_rejected():
     with pytest.raises(ValueError):
         TermRule(id="x", text="t", terms=["ETag||304"])
