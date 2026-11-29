@@ -2,7 +2,9 @@ title = "HTTP caching"
 domain = "web engineering"
 why = "Dense technical prose with header names in code spans, and a pair of directives (no-cache, no-store) that models often confuse."
 
-modules = { min = 2, max = 4 }
+# 1 is right for a document this short: the planner asks for one module per 2,500 words (as AnkiX does).
+# Was min = 2 until the first real run (2026-11-29), which every case "failed" for following the planner.
+modules = { min = 1, max = 4 }
 cards = { min = 6, max = 20 }
 
 [[facts]]
@@ -15,10 +17,17 @@ id = "s-maxage"
 text = "s-maxage applies only to shared caches such as a CDN."
 terms = ["s-maxage", "shared|CDN*|prox*"]
 
+# Two facts, not one: "revalidate with If-None-Match" and "unchanged means 304" are separate things to recall, and
+# an atomic deck puts them on separate cards. (One fact needing both on one card failed a correct deck, 2026-11-29.)
 [[facts]]
-id = "etag-304"
-text = "Revalidating with an ETag (If-None-Match) gets 304 Not Modified, with no body, when nothing changed."
-terms = ["ETag|If-None-Match", "304|Not Modified"]
+id = "etag-revalidate"
+text = "A cache revalidates a stale response by sending If-None-Match with the stored ETag."
+terms = ["If-None-Match", "ETag"]
+
+[[facts]]
+id = "not-modified-304"
+text = "If nothing changed, the server answers 304 Not Modified with no body, and the cache keeps its copy."
+terms = ["304|Not Modified"]
 
 [[facts]]
 id = "last-modified"

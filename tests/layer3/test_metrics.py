@@ -110,7 +110,8 @@ def test_the_real_http_caching_case_on_a_good_deck_and_a_bad_card():
     deck = [
         card("What does Cache-Control: max-age=600 mean?", "The response is fresh for 600 seconds."),
         card("What does s-maxage control?", "Freshness in shared caches such as a CDN."),
-        card("What does revalidating with If-None-Match return when nothing changed?", "304 Not Modified, no body."),
+        card("What does a cache send with the stored ETag to revalidate?", "An If-None-Match header."),
+        card("What does the server answer when a revalidated response is unchanged?", "304 Not Modified, no body."),
         card("Which header does a cache send with a Last-Modified date?", "If-Modified-Since."),
         card("What does no-cache require?", "The cache must revalidate before every use."),
         card("Which directive forbids storing a response?", "no-store."),
@@ -123,8 +124,8 @@ def test_the_real_http_caching_case_on_a_good_deck_and_a_bad_card():
     covered, missed = fact_coverage(case.expect, deck)
     hits = must_not_hits(case.expect, deck)
 
-    assert missed == [] and len(covered) == 9
-    assert [(hit.rule_id, hit.card_index) for hit in hits] == [("about-these-notes", 9)]
+    assert missed == [] and len(covered) == 10
+    assert [(hit.rule_id, hit.card_index) for hit in hits] == [("about-these-notes", 10)]
 
 
 # ---------- Rates, duplicates, sections ----------

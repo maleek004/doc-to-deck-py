@@ -75,7 +75,7 @@ async def test_a_run_writes_a_header_a_line_per_case_and_a_summary(tmp_path):
     assert header.cases == [case.id for case in CASES]
     assert run.complete and run.stopped is None
     assert run.summary.complete
-    assert run.summary.summary.facts_total == 44
+    assert run.summary.summary.facts_total == 45
 
 
 async def test_deck_lines_keep_the_cards_and_modules_for_the_judge(tmp_path):

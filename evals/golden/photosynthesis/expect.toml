@@ -2,7 +2,9 @@ title = "Photosynthesis"
 domain = "biology"
 why = "Plain science prose with a chemical equation, a process in two stages, and an out-of-scope mention (respiration) the deck must not stray into."
 
-modules = { min = 2, max = 4 }
+# 1 is right for a document this short: the planner asks for one module per 2,500 words (as AnkiX does).
+# Was min = 2 until the first real run (2026-11-29), which every case "failed" for following the planner.
+modules = { min = 1, max = 4 }
 cards = { min = 6, max = 20 }
 
 [[facts]]
