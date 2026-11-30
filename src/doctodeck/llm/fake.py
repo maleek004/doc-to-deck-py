@@ -71,6 +71,10 @@ def _demo(request: LlmRequest) -> str:
         answer: BaseModel = _demo_plan(read_input(request.user_prompt, PlanPromptInput))
     elif request.purpose == "cards":
         answer = _demo_cards(read_input(request.user_prompt, CardsPromptInput))
+    elif request.purpose == "judge":
+        from doctodeck.evals.judge import JudgePromptInput, demo_judgement  # evals imports llm, not the reverse
+
+        answer = demo_judgement(read_input(request.user_prompt, JudgePromptInput))
     else:
         raise LlmError(LlmErrorCode.INVALID_OUTPUT, f"The fake has no demo answer for '{request.purpose}'.")
     return answer.model_dump_json(by_alias=True)  # camelCase, as a real model following the schema would send

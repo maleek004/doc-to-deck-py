@@ -4,6 +4,8 @@
     uv run doctodeck-eval run --provider gemini --prompt v1         # real calls, through the response cache
     uv run doctodeck-eval run --resume evals/runs/<id>.jsonl         # after a rate limit, carry on
     uv run doctodeck-eval report evals/runs/<a>.jsonl evals/runs/<b>.jsonl --out evals/report.md
+    uv run doctodeck-eval label-sheet evals/runs/<a>.jsonl evals/runs/<b>.jsonl   # cards to label by hand
+    uv run doctodeck-eval calibrate --judge gemini        # the judge vs your labels (evals/labels/cards.toml)
 
 Keys come from the environment or `.env` in the current folder, like the app. Real providers always run behind
 the response cache (LLM_CACHE, or data/llm-cache.sqlite3 when unset) unless --no-cache: a rerun of an unchanged
@@ -24,6 +26,16 @@ from doctodeck.costs.guardrails import Guardrails
 from doctodeck.costs.ledger import Ledger
 from doctodeck.costs.prices import PRICES
 from doctodeck.evals.golden import GOLDEN_DIR, load_golden_set
+from doctodeck.evals.judge import JudgeNotIndependent
+from doctodeck.evals.labels import (
+    LABELS_PATH,
+    LabelSheetError,
+    calibrate,
+    calibration_report,
+    read_sheet,
+    sample_cards,
+    write_sheet,
+)
 from doctodeck.evals.report import markdown_report
 from doctodeck.evals.runner import EvalSettings, RunFile, RunFileError, read_run, resume_eval, start_eval
 from doctodeck.llm.cache import ResponseCache
@@ -56,7 +68,25 @@ def _parser() -> argparse.ArgumentParser:
     report = commands.add_parser("report", help="Markdown report of one or more run files")
     report.add_argument("runs", nargs="+", type=Path, metavar="RUN_FILE")
     report.add_argument("--out", type=Path, help="write the report here instead of printing it")
+
+    sheet = commands.add_parser("label-sheet", help="sample cards from run files into a sheet to label by hand")
+    sheet.add_argument("runs", nargs="+", type=Path, metavar="RUN_FILE")
+    sheet.add_argument("--per-case", type=int, default=6, help="cards per golden case (default: 6)")
+    sheet.add_argument("--out", type=Path, default=LABELS_PATH, help=f"default: {_rel(LABELS_PATH)}")
+
+    cal = commands.add_parser("calibrate", help="judge the hand-labelled cards and measure agreement")
+    cal.add_argument("--judge", required=True, help="the judging provider; must differ from the cards' generator")
+    cal.add_argument("--labels", type=Path, default=LABELS_PATH, help=f"default: {_rel(LABELS_PATH)}")
+    cal.add_argument("--out", type=Path, help="also write the report here")
+    cal.add_argument("--no-cache", action="store_true", help="call the judge even for a repeat request")
     return parser
+
+
+def _rel(path: Path) -> str:
+    try:
+        return path.relative_to(Path.cwd()).as_posix()
+    except ValueError:
+        return path.as_posix()
 
 
 def _load_env() -> None:
@@ -128,6 +158,33 @@ def _report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _label_sheet(args: argparse.Namespace) -> int:
+    cards = sample_cards([read_run(path) for path in args.runs], args.per_case)
+    write_sheet(args.out, cards)
+    print(f"Wrote {len(cards)} cards to {_rel(args.out)}. Score each 1 to 5, then: doctodeck-eval calibrate --judge X")
+    return 0
+
+
+async def _calibrate(args: argparse.Namespace) -> int:
+    sheet = read_sheet(args.labels)
+    cases = {case.id: case for case in load_golden_set()}
+    cache = None if args.no_cache else _cache()
+    async with httpx.AsyncClient() as http:
+        llms = build_registry(http, cache, Ledger.from_env(), Guardrails.from_env())
+        try:
+            result = await calibrate(sheet, llms.get(args.judge), cases, progress=print)
+        finally:
+            await llms.aclose()
+    text = calibration_report(result)
+    print()
+    print(text)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(text, encoding="utf-8", newline="\n")
+        print(f"Wrote {_rel(args.out)}")
+    return 0 if result.judged else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     _load_env()
@@ -135,8 +192,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     try:
-        return asyncio.run(_run(args)) if args.command == "run" else _report(args)
-    except (RunFileError, LlmError) as ex:  # LlmError here: e.g. an unknown provider, before anything ran
+        if args.command == "run":
+            return asyncio.run(_run(args))
+        if args.command == "calibrate":
+            return asyncio.run(_calibrate(args))
+        return _label_sheet(args) if args.command == "label-sheet" else _report(args)
+    # LlmError here: e.g. an unknown provider, before anything ran
+    except (RunFileError, LlmError, LabelSheetError, JudgeNotIndependent) as ex:
         print(f"Error: {ex}", file=sys.stderr)
         return 1
 

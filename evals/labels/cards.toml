@@ -1,0 +1,382 @@
+# Hand labels for the judge (3.3). For each card, read its case's document (evals/golden/<case>/) and
+# score each criterion 1 to 5 (2 and 4 fall between the anchors). 0 = not labelled yet.
+# Optional: a note on why, for the cards you and the judge may disagree on.
+#
+# faithful (Faithful to the source)
+#   5: everything on the card is stated in the source or follows directly from it
+#   3: mostly right, but blurs, overstates or adds a detail the source doesn't give
+#   1: contradicts the source or invents the fact
+# atomic (Atomic)
+#   5: one fact, one short answer
+#   3: two closely linked facts, or an answer longer than the fact needs
+#   1: a list or an overview packing several facts into one answer
+# unambiguous (Unambiguous)
+#   5: the question has one clear answer a learner could give without seeing the deck
+#   3: a learner could reasonably give a different correct answer
+#   1: vague; many answers fit, or it leans on context the learner won't have ("in the text")
+# worth (Worth remembering)
+#   5: a key idea of the document
+#   3: true and on topic, but a secondary detail
+#   1: trivia, setup, or something about the document itself rather than its subject
+
+rubric = "r1"
+
+[[card]]
+id = "20261129T173725Z-claude-v1/compound-interest/2"
+case = "compound-interest"
+provider = "claude"
+front = "In A = P(1 + r/n)^(nt), what does n represent?"
+back = "The number of times interest is compounded per year."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/compound-interest/4"
+case = "compound-interest"
+provider = "claude"
+front = "What is the rule of 72 used to estimate?"
+back = "How long money takes to double: divide 72 by the interest rate in percent, e.g. 72 / 6 = about 12 years at 6%."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/compound-interest/7"
+case = "compound-interest"
+provider = "claude"
+front = "What is the APY of a loan at 12% APR compounded monthly?"
+back = "About 12.68%."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/compound-interest/3"
+case = "compound-interest"
+provider = "claude"
+front = "What does continuous compounding use as its formula?"
+back = "A = Pe^(rt), giving 1,648.72 for 1,000 at 5% over 10 years, the limit of compounding more often."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/compound-interest/1"
+case = "compound-interest"
+provider = "claude"
+front = "What does the variable P represent in the compound interest formula A = P(1 + r/n)^(nt)?"
+back = "P is the principal, the amount you start with."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/compound-interest/5"
+case = "compound-interest"
+provider = "claude"
+front = "For what range of rates is the rule of 72 most accurate?"
+back = "It works best for rates between about 4% and 12%, and it is an approximation."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/http-caching/6"
+case = "http-caching"
+provider = "claude"
+front = "Which directive forbids any cache from storing a response, used for sensitive data like bank statements?"
+back = "no-store."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/http-caching/9"
+case = "http-caching"
+provider = "claude"
+front = "How do fingerprinted file names let assets have long lifetimes and still update quickly?"
+back = "The build puts a content hash in the name (e.g. app.3f9a1c.js) served with max-age=31536000, immutable; changes create new URLs while the HTML stays short-lived."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/http-caching/5"
+case = "http-caching"
+provider = "claude"
+front = "Does the no-cache directive forbid storing a response?"
+back = "No. A cache may store it but must revalidate with the server before every use. no-store is what forbids storing."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/http-caching/6"
+case = "http-caching"
+provider = "claude"
+front = "How does the no-cache directive differ from no-store?"
+back = "no-cache allows storing but requires revalidation before every use; no-store forbids storing the response at all, such as for bank statements."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/http-caching/2"
+case = "http-caching"
+provider = "claude"
+front = "What header does a cache use to report how long it has held a response?"
+back = "The Age header."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/http-caching/5"
+case = "http-caching"
+provider = "claude"
+front = "What does the server return when a revalidated response has not changed?"
+back = "304 Not Modified with no body; the cache keeps using its copy and only headers cross the network."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/photosynthesis/9"
+case = "photosynthesis"
+provider = "claude"
+front = "How do C4 plants avoid photorespiration?"
+back = "They fix CO2 in one type of cell and run the Calvin cycle in another, separating the steps in space."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/photosynthesis/0"
+case = "photosynthesis"
+provider = "claude"
+front = "What is the overall equation for photosynthesis?"
+back = "6CO2 + 6H2O + light → C6H12O6 + 6O2"
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/photosynthesis/1"
+case = "photosynthesis"
+provider = "claude"
+front = "In plants, where in the cell does photosynthesis take place?"
+back = "In chloroplasts, mostly in the leaf."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/photosynthesis/10"
+case = "photosynthesis"
+provider = "claude"
+front = "What is the difference between C4 and CAM plants in separating the steps of photosynthesis?"
+back = "C4 plants separate the steps in space, using different cells; CAM plants separate them in time, opening stomata at night and running the Calvin cycle by day."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/photosynthesis/6"
+case = "photosynthesis"
+provider = "claude"
+front = "Which enzyme attaches CO2 to the five-carbon molecule RuBP in the Calvin cycle?"
+back = "RuBisCO."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/photosynthesis/8"
+case = "photosynthesis"
+provider = "claude"
+front = "Why does the Calvin cycle stop within minutes in the dark?"
+back = "It runs out of ATP and NADPH, which the light-dependent reactions supply."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/roman-republic/8"
+case = "roman-republic"
+provider = "claude"
+front = "In what year did Rome destroy the city of Carthage at the end of the third Punic War?"
+back = "146 BC."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/roman-republic/2"
+case = "roman-republic"
+provider = "claude"
+front = "What was the maximum term of a dictator appointed in an emergency in the Roman Republic?"
+back = "At most six months, with supreme power."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/roman-republic/0"
+case = "roman-republic"
+provider = "claude"
+front = "In what year did the Romans traditionally expel their last king, Tarquin the Proud?"
+back = "509 BC, when the monarchy was replaced by a republic."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/roman-republic/4"
+case = "roman-republic"
+provider = "claude"
+front = "What were the tribunes of the plebs able to do to acts of magistrates?"
+back = "Veto acts of magistrates that harmed plebeians."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/roman-republic/9"
+case = "roman-republic"
+provider = "claude"
+front = "In what year did Julius Caesar cross the Rubicon, starting a civil war?"
+back = "49 BC."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/roman-republic/1"
+case = "roman-republic"
+provider = "claude"
+front = "How many consuls were elected each year in the Roman Republic, and how could one check the other?"
+back = "Two consuls were elected yearly; each could veto the other, so neither could rule alone."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/sql-joins/4"
+case = "sql-joins"
+provider = "claude"
+front = "What does a full outer join keep from each side?"
+back = "The unmatched rows from both sides, with NULLs on the missing side."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/sql-joins/7"
+case = "sql-joins"
+provider = "claude"
+front = "Why does a right-table condition in WHERE break a left join?"
+back = "NULL never satisfies a comparison such as o.total > 20, so it silently turns the left join into an inner join."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/sql-joins/2"
+case = "sql-joins"
+provider = "claude"
+front = "Which WHERE clause, added to a left join, returns only left rows with no partner?"
+back = "WHERE o.id IS NULL, forming an anti-join."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/sql-joins/4"
+case = "sql-joins"
+provider = "claude"
+front = "What does a full outer join keep that an inner join does not?"
+back = "Unmatched rows from both sides, with NULLs on the missing side, such as Linus and order 13."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173725Z-claude-v1/sql-joins/7"
+case = "sql-joins"
+provider = "claude"
+front = "Where should a right-table condition go to keep all left rows in a left join?"
+back = "In the ON clause, not the WHERE clause."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+
+[[card]]
+id = "20261129T173804Z-claude-v2/sql-joins/6"
+case = "sql-joins"
+provider = "claude"
+front = "What does a cross join produce, and how many rows do 3 customers and 4 orders give?"
+back = "The Cartesian product of every row pairing with no condition; 3 × 4 = 12 rows."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
