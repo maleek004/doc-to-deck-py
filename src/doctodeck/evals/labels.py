@@ -6,6 +6,11 @@
 fills in 1 to 5 per criterion while reading the case's document. `read_sheet` loads it back; `calibrate` judges the
 labelled cards and measures the judge's agreement with the human.
 
+Seeded cards: real decks are mostly good, so a sheet of real cards alone can't show whether the judge catches
+a bad one (the first calibration had no unfaithful card at all). Hand-written cards with one known defect each
+(`defect = "faithful: the monthly figure is the yearly one"`, provider "seeded") are labelled like the others, and
+the report also shows, per seeded card, whether the judge marked its target criterion below a pass.
+
 TOML because it is the golden set's format, reads with the standard library, and a card with its four scores is
 easier to edit by hand than a spreadsheet row. Strings are written as JSON strings, which are valid TOML basic
 strings (same escapes).
@@ -18,10 +23,11 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from doctodeck.evals.golden import GOLDEN_DIR, GoldenCase
 from doctodeck.evals.judge import (
+    PASS_SCORE,
     RUBRIC,
     RUBRIC_VERSION,
     Card,
@@ -52,6 +58,19 @@ class LabelledCard(BaseModel):
     unambiguous: int = Field(ge=0, le=5)
     worth: int = Field(ge=0, le=5)
     note: str = ""
+    # Seeded cards only: "<criterion>: <what is wrong>". The criterion the card was written to fail.
+    defect: str = ""
+
+    @field_validator("defect")
+    @classmethod
+    def _names_a_criterion(cls, defect: str) -> str:
+        if defect and defect.partition(":")[0].strip() not in {c.value for c in Criterion}:
+            raise ValueError(f"defect must start with a criterion and a colon, e.g. 'atomic: ...'; got {defect!r}")
+        return defect
+
+    @property
+    def target(self) -> Criterion | None:
+        return Criterion(self.defect.partition(":")[0].strip()) if self.defect else None
 
     def scores(self) -> dict[Criterion, int]:
         return {criterion: getattr(self, criterion.value) for criterion in Criterion}
@@ -139,6 +158,7 @@ def render_sheet(cards: Sequence[LabelledCard]) -> str:
             f"back = {_toml_string(card.back)}",
             *(f"{criterion} = {getattr(card, criterion.value)}" for criterion in Criterion),
             f"note = {_toml_string(card.note)}",
+            *([f"defect = {_toml_string(card.defect)}"] if card.defect else []),
         ]
     return "\n".join(out) + "\n"
 
@@ -176,15 +196,27 @@ class Disagreement:
 
 
 @dataclass(frozen=True)
+class SeededResult:
+    card: LabelledCard
+    human: int | None  # your score on the target criterion; None when you didn't label the card
+    judge: int
+
+    @property
+    def caught(self) -> bool:
+        return self.judge < PASS_SCORE
+
+
+@dataclass(frozen=True)
 class Calibration:
     judge_provider: str
     judge_model: str
     labelled: int
-    skipped: int  # cards still at 0 on some criterion
+    skipped: int  # real cards still at 0 on some criterion (seeded ones are judged anyway)
     judged: int
     errors: list[str]  # one per case the judge failed on
     rows: list[CriterionAgreement]
     disagreements: list[Disagreement]  # two or more points apart, biggest first
+    seeded: list[SeededResult]  # how the judge scored each seeded card's target criterion
     usage: list[LlmUsage]
 
 
@@ -195,20 +227,23 @@ async def calibrate(
     options: PipelineOptions | None = None,
     progress: Callable[[str], None] = lambda _: None,
 ) -> Calibration:
-    """Judge every fully labelled card, one call per case, and compare with the human's scores."""
+    """Judge every fully labelled card, and every seeded card labelled or not, one call per case. Labelled cards
+    are compared with the human's scores; a seeded card's known defect is enough to check it was caught."""
     options = options or PipelineOptions()
     labelled = [card for card in sheet.card if card.labelled]
-    check_independent(judge, {card.provider for card in labelled})
-    unknown = sorted({card.case for card in labelled} - cases.keys())
+    to_judge = [card for card in sheet.card if card.labelled or card.target]
+    check_independent(judge, {card.provider for card in to_judge})
+    unknown = sorted({card.case for card in to_judge} - cases.keys())
     if unknown:
         raise LabelSheetError(f"labelled cards name cases that aren't in the golden set: {', '.join(unknown)}")
 
     pairs: list[tuple[dict[Criterion, int], dict[Criterion, int]]] = []
     disagreements: list[Disagreement] = []
+    seeded: list[SeededResult] = []
     errors: list[str] = []
     usage: list[LlmUsage] = []
-    for case_id in sorted({card.case for card in labelled}):
-        group = [card for card in labelled if card.case == case_id]
+    for case_id in sorted({card.case for card in to_judge}):
+        group = [card for card in to_judge if card.case == case_id]
         # The same text the generator was sent (the first max_source_chars of the clean text).
         source = cases[case_id].parse().clean_text.strip()[: options.max_source_chars]
         judgement = await judge_cards(
@@ -223,6 +258,11 @@ async def calibrate(
         for i, card in enumerate(group):
             score = judgement.scores[i]
             judged = {criterion: score.score(criterion) for criterion in Criterion}
+            if card.target:
+                human = card.scores()[card.target] if card.labelled else None
+                seeded.append(SeededResult(card, human, judged[card.target]))
+            if not card.labelled:
+                continue  # an unlabelled seeded card: nothing to agree or disagree with
             pairs.append((card.scores(), judged))
             disagreements += [
                 Disagreement(card, c, card.scores()[c], judged[c], score.reason)
@@ -236,11 +276,12 @@ async def calibrate(
         judge_provider=judge.provider,
         judge_model=judge.model,
         labelled=len(labelled),
-        skipped=len(sheet.card) - len(labelled),
+        skipped=len(sheet.card) - len(to_judge),
         judged=len(pairs),
         errors=errors,
         rows=agreement(pairs),
         disagreements=disagreements,
+        seeded=seeded,
         usage=usage,
     )
 
@@ -270,6 +311,25 @@ def calibration_report(result: Calibration) -> str:
             f"| {row.criterion} | {_pct(row.exact)} | {_pct(row.within_one)} | {row.mean_abs_diff:.2f} "
             f"| {row.mean_human:.2f} | {row.mean_judge:.2f} | {kappa} |"
         )
+    if result.seeded:
+        caught = sum(r.caught for r in result.seeded)
+        yours = [r.human for r in result.seeded if r.human is not None]
+        you = f"; you did on {sum(h < PASS_SCORE for h in yours)} of the {len(yours)} you labelled" if yours else ""
+        lines += [
+            "",
+            "## Seeded defects",
+            "",
+            f"The judge marked the target criterion below {PASS_SCORE} on {caught} of {len(result.seeded)} seeded "
+            f"cards{you}.",
+            "",
+            "| Case | Target | Defect | You | Judge | Caught |",
+            "|---|---|---|---|---|---|",
+        ]
+        for r in result.seeded:
+            what = r.card.defect.partition(":")[2].strip()
+            mark = "✅" if r.caught else "❌"
+            you_scored = "-" if r.human is None else r.human
+            lines.append(f"| {r.card.case} | {r.card.target} | {what} | {you_scored} | {r.judge} | {mark} |")
     if result.disagreements:
         lines += ["", "## Two or more points apart", ""]
         for d in result.disagreements:

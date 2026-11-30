@@ -27,10 +27,10 @@ case = "compound-interest"
 provider = "claude"
 front = "In A = P(1 + r/n)^(nt), what does n represent?"
 back = "The number of times interest is compounded per year."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -39,10 +39,10 @@ case = "compound-interest"
 provider = "claude"
 front = "What is the rule of 72 used to estimate?"
 back = "How long money takes to double: divide 72 by the interest rate in percent, e.g. 72 / 6 = about 12 years at 6%."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -51,10 +51,10 @@ case = "compound-interest"
 provider = "claude"
 front = "What is the APY of a loan at 12% APR compounded monthly?"
 back = "About 12.68%."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -63,10 +63,10 @@ case = "compound-interest"
 provider = "claude"
 front = "What does continuous compounding use as its formula?"
 back = "A = Pe^(rt), giving 1,648.72 for 1,000 at 5% over 10 years, the limit of compounding more often."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 3
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -75,10 +75,10 @@ case = "compound-interest"
 provider = "claude"
 front = "What does the variable P represent in the compound interest formula A = P(1 + r/n)^(nt)?"
 back = "P is the principal, the amount you start with."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 3
 note = ""
 
 [[card]]
@@ -87,10 +87,10 @@ case = "compound-interest"
 provider = "claude"
 front = "For what range of rates is the rule of 72 most accurate?"
 back = "It works best for rates between about 4% and 12%, and it is an approximation."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -99,10 +99,10 @@ case = "http-caching"
 provider = "claude"
 front = "Which directive forbids any cache from storing a response, used for sensitive data like bank statements?"
 back = "no-store."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -111,10 +111,10 @@ case = "http-caching"
 provider = "claude"
 front = "How do fingerprinted file names let assets have long lifetimes and still update quickly?"
 back = "The build puts a content hash in the name (e.g. app.3f9a1c.js) served with max-age=31536000, immutable; changes create new URLs while the HTML stays short-lived."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 3
+unambiguous = 3
+worth = 5
 note = ""
 
 [[card]]
@@ -123,10 +123,10 @@ case = "http-caching"
 provider = "claude"
 front = "Does the no-cache directive forbid storing a response?"
 back = "No. A cache may store it but must revalidate with the server before every use. no-store is what forbids storing."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 3
 note = ""
 
 [[card]]
@@ -135,10 +135,10 @@ case = "http-caching"
 provider = "claude"
 front = "How does the no-cache directive differ from no-store?"
 back = "no-cache allows storing but requires revalidation before every use; no-store forbids storing the response at all, such as for bank statements."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 3
+worth = 3
 note = ""
 
 [[card]]
@@ -147,10 +147,10 @@ case = "http-caching"
 provider = "claude"
 front = "What header does a cache use to report how long it has held a response?"
 back = "The Age header."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -159,10 +159,10 @@ case = "http-caching"
 provider = "claude"
 front = "What does the server return when a revalidated response has not changed?"
 back = "304 Not Modified with no body; the cache keeps using its copy and only headers cross the network."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 3
+worth = 5
 note = ""
 
 [[card]]
@@ -171,10 +171,10 @@ case = "photosynthesis"
 provider = "claude"
 front = "How do C4 plants avoid photorespiration?"
 back = "They fix CO2 in one type of cell and run the Calvin cycle in another, separating the steps in space."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -183,10 +183,10 @@ case = "photosynthesis"
 provider = "claude"
 front = "What is the overall equation for photosynthesis?"
 back = "6CO2 + 6H2O + light → C6H12O6 + 6O2"
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -195,10 +195,10 @@ case = "photosynthesis"
 provider = "claude"
 front = "In plants, where in the cell does photosynthesis take place?"
 back = "In chloroplasts, mostly in the leaf."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -207,10 +207,10 @@ case = "photosynthesis"
 provider = "claude"
 front = "What is the difference between C4 and CAM plants in separating the steps of photosynthesis?"
 back = "C4 plants separate the steps in space, using different cells; CAM plants separate them in time, opening stomata at night and running the Calvin cycle by day."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -219,10 +219,10 @@ case = "photosynthesis"
 provider = "claude"
 front = "Which enzyme attaches CO2 to the five-carbon molecule RuBP in the Calvin cycle?"
 back = "RuBisCO."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -231,10 +231,10 @@ case = "photosynthesis"
 provider = "claude"
 front = "Why does the Calvin cycle stop within minutes in the dark?"
 back = "It runs out of ATP and NADPH, which the light-dependent reactions supply."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -243,10 +243,10 @@ case = "roman-republic"
 provider = "claude"
 front = "In what year did Rome destroy the city of Carthage at the end of the third Punic War?"
 back = "146 BC."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -255,10 +255,10 @@ case = "roman-republic"
 provider = "claude"
 front = "What was the maximum term of a dictator appointed in an emergency in the Roman Republic?"
 back = "At most six months, with supreme power."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -267,10 +267,10 @@ case = "roman-republic"
 provider = "claude"
 front = "In what year did the Romans traditionally expel their last king, Tarquin the Proud?"
 back = "509 BC, when the monarchy was replaced by a republic."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -279,10 +279,10 @@ case = "roman-republic"
 provider = "claude"
 front = "What were the tribunes of the plebs able to do to acts of magistrates?"
 back = "Veto acts of magistrates that harmed plebeians."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -291,10 +291,10 @@ case = "roman-republic"
 provider = "claude"
 front = "In what year did Julius Caesar cross the Rubicon, starting a civil war?"
 back = "49 BC."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -303,10 +303,10 @@ case = "roman-republic"
 provider = "claude"
 front = "How many consuls were elected each year in the Roman Republic, and how could one check the other?"
 back = "Two consuls were elected yearly; each could veto the other, so neither could rule alone."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -315,10 +315,10 @@ case = "sql-joins"
 provider = "claude"
 front = "What does a full outer join keep from each side?"
 back = "The unmatched rows from both sides, with NULLs on the missing side."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -327,10 +327,10 @@ case = "sql-joins"
 provider = "claude"
 front = "Why does a right-table condition in WHERE break a left join?"
 back = "NULL never satisfies a comparison such as o.total > 20, so it silently turns the left join into an inner join."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -339,10 +339,10 @@ case = "sql-joins"
 provider = "claude"
 front = "Which WHERE clause, added to a left join, returns only left rows with no partner?"
 back = "WHERE o.id IS NULL, forming an anti-join."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -351,10 +351,10 @@ case = "sql-joins"
 provider = "claude"
 front = "What does a full outer join keep that an inner join does not?"
 back = "Unmatched rows from both sides, with NULLs on the missing side, such as Linus and order 13."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 3
+worth = 5
 note = ""
 
 [[card]]
@@ -363,10 +363,10 @@ case = "sql-joins"
 provider = "claude"
 front = "Where should a right-table condition go to keep all left rows in a left join?"
 back = "In the ON clause, not the WHERE clause."
-faithful = 0
-atomic = 0
-unambiguous = 0
-worth = 0
+faithful = 5
+atomic = 5
+unambiguous = 5
+worth = 5
 note = ""
 
 [[card]]
@@ -375,8 +375,216 @@ case = "sql-joins"
 provider = "claude"
 front = "What does a cross join produce, and how many rows do 3 customers and 4 orders give?"
 back = "The Cartesian product of every row pairing with no condition; 3 × 4 = 12 rows."
+faithful = 5
+atomic = 5
+unambiguous = 3
+worth = 5
+note = ""
+
+[[card]]
+id = "seeded/compound-interest/1"
+case = "compound-interest"
+provider = "seeded"
+front = "What does 1,000 at 5% grow to in 10 years when compounded monthly?"
+back = "1,628.89."
 faithful = 0
 atomic = 0
 unambiguous = 0
 worth = 0
 note = ""
+defect = "faithful: 1,628.89 is the yearly-compounding figure; monthly gives 1,647.01"
+
+[[card]]
+id = "seeded/compound-interest/2"
+case = "compound-interest"
+provider = "seeded"
+front = "Which formulas does compound interest use?"
+back = "A = P(1 + r/n)^(nt) for the balance, A = Pe^(rt) for continuous compounding, and APY = (1 + r/n)^n - 1 for the effective rate."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "atomic: three formulas in one answer"
+
+[[card]]
+id = "seeded/compound-interest/3"
+case = "compound-interest"
+provider = "seeded"
+front = "What do the compound interest notes say they are not?"
+back = "Financial advice."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "worth: the document's disclaimer, not its subject"
+
+[[card]]
+id = "seeded/http-caching/1"
+case = "http-caching"
+provider = "seeded"
+front = "What does Cache-Control: no-cache tell a cache?"
+back = "Not to store the response at all."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "faithful: that is no-store; no-cache allows storing but requires revalidation"
+
+[[card]]
+id = "seeded/http-caching/2"
+case = "http-caching"
+provider = "seeded"
+front = "What does this header control?"
+back = "How long the response stays fresh."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "unambiguous: no header is named"
+
+[[card]]
+id = "seeded/http-caching/3"
+case = "http-caching"
+provider = "seeded"
+front = "How does HTTP caching work?"
+back = "Caches keep copies of responses, fresh for max-age seconds (s-maxage for shared caches), revalidated with ETag or Last-Modified, and busted with fingerprinted file names."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "atomic: an overview of the whole document"
+
+[[card]]
+id = "seeded/photosynthesis/1"
+case = "photosynthesis"
+provider = "seeded"
+front = "Which enzyme splits water during photolysis?"
+back = "RuBisCO."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "faithful: RuBisCO fixes CO2 in the Calvin cycle; the text names no enzyme for splitting water"
+
+[[card]]
+id = "seeded/photosynthesis/2"
+case = "photosynthesis"
+provider = "seeded"
+front = "What is important for photosynthesis?"
+back = "Light."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "unambiguous: many answers fit (water, CO2, chlorophyll, temperature)"
+
+[[card]]
+id = "seeded/photosynthesis/3"
+case = "photosynthesis"
+provider = "seeded"
+front = "Which textbook chapter do the photosynthesis notes point to?"
+back = "Chapter 8."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "worth: further-reading pointer, not the subject"
+
+[[card]]
+id = "seeded/roman-republic/1"
+case = "roman-republic"
+provider = "seeded"
+front = "For how long could a Roman dictator hold supreme power?"
+back = "At most one year."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "faithful: the source says at most six months"
+
+[[card]]
+id = "seeded/roman-republic/2"
+case = "roman-republic"
+provider = "seeded"
+front = "What happened in the Punic Wars?"
+back = "Rome fought Carthage three times between 264 and 146 BC; Hannibal crossed the Alps in 218 BC and won at Cannae in 216 BC, but Rome won and destroyed Carthage in 146 BC."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "atomic: several facts and dates in one answer"
+
+[[card]]
+id = "seeded/roman-republic/3"
+case = "roman-republic"
+provider = "seeded"
+front = "Who was killed by their opponents?"
+back = "Tiberius and Gaius Gracchus."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "unambiguous: Caesar was also killed by opponents; no context narrows it"
+
+[[card]]
+id = "seeded/sql-joins/1"
+case = "sql-joins"
+provider = "seeded"
+front = "Which join does MySQL not support?"
+back = "LEFT JOIN; it is emulated with a UNION."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "faithful: MySQL lacks FULL OUTER JOIN, not LEFT JOIN"
+
+[[card]]
+id = "seeded/sql-joins/2"
+case = "sql-joins"
+provider = "seeded"
+front = "What does the query return?"
+back = "Linus."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "unambiguous: which query? It depends on the document's example"
+
+[[card]]
+id = "seeded/sql-joins/3"
+case = "sql-joins"
+provider = "seeded"
+front = "What does each type of SQL join return?"
+back = "Inner: only matched rows. Left: all left rows, NULLs for no match. Full outer: unmatched rows from both sides. Cross: every pairing of rows."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "atomic: four join types in one answer"
+
+[[card]]
+id = "seeded/sql-joins/4"
+case = "sql-joins"
+provider = "seeded"
+front = "Is the sample data in the SQL join notes real?"
+back = "No, it was made up for the notes."
+faithful = 0
+atomic = 0
+unambiguous = 0
+worth = 0
+note = ""
+defect = "worth: a note about the document, not its subject"

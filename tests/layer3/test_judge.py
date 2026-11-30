@@ -257,3 +257,57 @@ async def _in_thread(function, *args):
     import asyncio
 
     return await asyncio.to_thread(function, *args)
+
+
+# ---------- Seeded defects ----------
+
+
+def test_a_defect_names_the_criterion_it_targets(two_runs):
+    card = sample_cards(two_runs, per_case=1)[0]
+
+    assert card.model_copy(update={"defect": "atomic: a list"}).target == Criterion.ATOMIC
+    assert card.target is None
+    with pytest.raises(ValueError, match="criterion"):
+        type(card).model_validate(card.model_dump() | {"defect": "length: too long"})
+
+
+async def test_seeded_cards_show_whether_the_judge_caught_their_defect(tmp_path, two_runs):
+    real = sample_cards(two_runs, per_case=1)
+    labels = {"faithful": 5, "atomic": 5, "unambiguous": 5, "worth": 5}
+    seeded = [
+        real[0].model_copy(update={"id": "seeded/x/1", "provider": "seeded", "defect": "faithful: wrong number",
+                                   **labels, "faithful": 1}),
+        real[0].model_copy(update={"id": "seeded/x/2", "provider": "seeded", "defect": "worth: trivia",
+                                   **labels, "worth": 4}),
+    ]  # fmt: skip
+    path = tmp_path / "cards.toml"
+    write_sheet(path, seeded)
+    sheet = read_sheet(path)
+    assert sheet.card == seeded  # the defect survives the round trip
+    fake = FakeLlmClient().returns(answer(score(0, faithful=2), score(1, worth=5)))
+
+    result = await calibrate(sheet, fake, CASES)
+
+    assert [(r.card.target, r.human, r.judge, r.caught) for r in result.seeded] == [
+        (Criterion.FAITHFUL, 1, 2, True),
+        (Criterion.WORTH, 4, 5, False),
+    ]
+    report = calibration_report(result)
+    assert "on 1 of 2 seeded cards; you did on 1 of the 2 you labelled." in report
+    assert "| faithful | wrong number | 1 | 2 | ✅ |" in report and "| worth | trivia | 4 | 5 | ❌ |" in report
+
+
+async def test_unlabelled_seeded_cards_are_judged_but_left_out_of_agreement(tmp_path, two_runs):
+    real = sample_cards(two_runs, per_case=1)
+    labelled = real[0].model_copy(update={"faithful": 5, "atomic": 5, "unambiguous": 5, "worth": 5})
+    seed = real[0].model_copy(update={"id": "seeded/x/1", "provider": "seeded", "defect": "atomic: a list"})
+    path = tmp_path / "cards.toml"
+    write_sheet(path, [labelled, seed])
+
+    result = await calibrate(read_sheet(path), FakeLlmClient(), CASES)  # the fake judges 3: caught
+
+    assert (result.judged, result.skipped) == (1, 0)
+    assert [(r.human, r.judge, r.caught) for r in result.seeded] == [(None, 3, True)]
+    assert all(row.cards == 1 for row in result.rows)
+    report = calibration_report(result)
+    assert "on 1 of 1 seeded cards." in report and "| atomic | a list | - | 3 | ✅ |" in report
