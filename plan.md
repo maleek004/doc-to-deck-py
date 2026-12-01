@@ -15,7 +15,7 @@ ankix-target: >-
   src/backend/AnkiX.Api/Constants/AiPricingTiers.cs#L5-L44;
   src/backend/AnkiX.Api/Controllers/DocumentsAiController.cs#L320-L444
 locked: 2026-11-24       # anchors checked against ankiX master 0443924
-study-group: not created
+study-group: ankix-kata-doc-to-deck-py
 predecessor: ../doc-to-deck-pipeline (C#, on hold after milestone 2.2)
 ---
 
@@ -69,8 +69,26 @@ goes from "I integrated an LLM" to "I built every stage, I can say what each one
 - Python-specific notes: test PDFs are written by hand (`tests/pdf_builder.py`, no PDF library), so the format itself is part of the lesson; parsing runs in `run_in_threadpool` so it never blocks the event loop; limits are swapped in tests with `app.dependency_overrides`.
 - Known gap (Python-specific; Kestrel caps bodies at 30 MB by default, uvicorn does not): uvicorn has no request-body limit, so Starlette spools the whole upload to a temp file before the parser's 25 MB check runs. The parser's check protects memory and parsing time, not disk or bandwidth; in production the limit belongs in the reverse proxy (e.g. nginx `client_max_body_size`) or an ASGI middleware that checks `Content-Length` and counts streamed bytes.
 - Test-client warning: Starlette now warns that `TestClient` on `httpx` is deprecated in favour of `httpx2`. Left as is for now; revisit before Layer 2, which uses `httpx` for the Gemini client.
-- [ ] Study Group deck & drill (exercise ids: )
-- [ ] Azimuth checkpoint
+- [x] Study Group deck & drill (2026-12-01: added to AnkiX. Deck `docs/flashcards/layer-1.ankix.json`: 36 cards in AnkiX's JSON import format, `<code>`/`<i>` turned into Markdown since AnkiX renders cards as Markdown without HTML. Drills `docs/flashcards/layer-1-drills.md`: 2 Python code exercises (Markdown headings outside code fences; stripping repeated PDF headers and footers), each checked the way AnkiX runs it, so the solution passes and the starter fails, plus 1 multiple choice (why check `%PDF-`). Group slug: `ankix-kata-doc-to-deck-py`; exercise ids: 704 (Markdown headings), 705 (PDF headers and footers), 706 (`%PDF-` MCQ))
+- [x] Azimuth checkpoint (2026-12-01, home mode, against ankiX `origin/master` `0443924`: the anchored file hasn't changed since the plan was locked. Line numbers are in `DocumentParserService.cs`.)
+
+  | Area | Kata | AnkiX | Verdict |
+  |---|---|---|---|
+  | Limits | 25 MB, 300 pages (`parser.py` `ParserOptions`) | same (#L13-L14) | same |
+  | Size check | reads in 64 KB chunks, stops once past the limit | counts while copying an unseekable stream, otherwise trusts `stream.Length` (#L52-L82) | same outcome |
+  | Formats | `.md`, `.markdown`, `.pdf` | also `.docx` and `.txt` (#L19-L25) | different: scoped out of the kata |
+  | File signature | `%PDF-` for PDFs; NUL in the first 512 bytes means binary for text | same (#L119-L163), but also accepts UTF-16 byte-order marks | different: a UTF-16 `.md` is rejected by the kata as binary, accepted by AnkiX |
+  | Markdown headings | `(#{1,6})\s+(.+)`, toggled off inside ``` or ~~~ fences | same (#L621-L632) | same |
+  | Heading with only blank lines under it (`# Part 1`, blank line, `## Chapter A`) | kept as a 0-word section (`outline.py`) | **dropped**: the blank line makes `currentSectionLines` non-empty, it has 0 words so `if (secWords > 0)` skips it, and the `else if` that keeps empty headings only fires when there are no lines at all (#L636-L661) | different: AnkiX bug, Pay It Back |
+  | Closing `#` | `rstrip("#")`: "Learning C#" → "Learning C" | `Trim('#', …)`: the same (#L885-L889) | same bug in both; the kata's is fixed (2026-12-01: `_MD_CLOSING_HASHES`, `\s+#+\s*$`), AnkiX's is in Pay It Back |
+  | Page-number lines in Markdown | kept (Markdown has no pages) | removed, even inside code blocks: a line "42" or "3 / 4" disappears (#L670) | different: AnkiX quirk, Pay It Back |
+  | Markdown page count | 1 | ceil(words / 400) (#L716) | different: AnkiX's is an estimate |
+  | PDF lines | `pdfplumber` `extract_text()` keeps line breaks | `page.Text` has none (#L186) | different: Pay It Back #1 |
+  | Repeated header/footer | page numbers removed **first**, then top/bottom lines on ≥ max(2, ceil(n/2)) pages, exact match | same threshold and same top/bottom-only rule (#L192-L245), but noise is counted **before** page numbers go, and ignoring case | different: in AnkiX a footer just above a page number is never the last line, so it survives. Moot until #1 is fixed; then it matters |
+  | PDF headings | numbered (capital via `isupper()`, any script), named, or short line ending in `:`; level up to 6 | same three rules (#L857-L883), but `[A-Z]` only and level capped at 4 | different: "1. Économie" is a heading in the kata, body text in AnkiX |
+  | Clean text | lines joined, trimmed | also collapses 3+ newlines into 2 (#L891-L895) | different: cosmetic |
+
+  Insight: the two parsers share every rule, so the bugs are in the paths between the rules. Whitespace counts as a line, but 0 words drops the section. Page numbers are removed in Markdown, which has no pages. Header and footer counting runs before page-number removal. The rules all look right on their own; the bugs come from the order they run in and what they count as a line, which is why each needs a test with real-shaped input (blank lines, a footer above a page number, `C#`).
 - [ ] Field report (draft: docs/publications/layer-1.md, URL: )
 
 ### Layer 2: Plan → generate with Gemini or Claude → quality gate
@@ -93,7 +111,7 @@ goes from "I integrated an LLM" to "I built every stage, I can say what each one
 - Possible simplification to revisit: newer Gemini API versions also accept standard JSON Schema in `responseJsonSchema`, which would make the translator unnecessary; kept the translator to mirror AnkiX.
 - Deliberate differences from AnkiX (as in the C# kata): composition over a base class; plan repair records every fix; cards carry `module_index`; truncation is reported, not silent.
 - Lab command: `uv run pytest -k layer2`, then with keys set, generate from `samples/sample.md` once per provider on the page
-- [ ] CLI challenge
+- [x] CLI challenge (2026-12-01: the layer's builds, 2.1–2.4 all ticked; see each milestone)
 - [ ] Study Group deck & drill (exercise ids: )
 - [ ] Azimuth checkpoint
 - [ ] Field report (draft: docs/publications/layer-2.md, URL: )
@@ -114,7 +132,7 @@ goes from "I integrated an LLM" to "I built every stage, I can say what each one
 - Python-specific design (3.3, judging runs): `evals/judging.py`, command `doctodeck-eval judge RUN --judge X`. It writes `evals/judgements/<run id>.<judge>.jsonl` (git-ignored like the runs): a header (run, judge provider and model, rubric), one deck line per document with a score per card in card order (or the judge error), and a `stopped` line on an outage. The run file is never written to: a run is the experiment, a judgement is one opinion of it. Running the same command again carries on, after checking the judge model and rubric are the same. `report` picks up a run's judgement automatically and adds a Judge section: the failure rate per criterion (< 4), marked trusted (faithful, atomic) or rough (unambiguous, worth), plus the newest run's cards failing a trusted criterion, each with the judge's reason. It warns when two runs were judged by different judges. Not done: the judge on the page (panel 3).
 - Failure injection: a judge response that fails the schema is recorded as a judge error, never as a score of 0; a provider outage partway through a run leaves the finished documents' results intact and resumable.
 - Lab command: `uv run pytest -k layer3` (harness on the fake), then `uv run doctodeck-eval run --provider fake`, and `uv run doctodeck-eval report <run> <run>` to compare
-- [ ] CLI challenge
+- [x] CLI challenge (2026-12-01: the layer's builds, 3.0–3.4 all ticked; see each milestone)
 - [ ] Study Group deck & drill (exercise ids: )
 - [ ] Azimuth checkpoint
 - [ ] Field report (draft: docs/publications/layer-3.md, URL: )
@@ -130,7 +148,7 @@ goes from "I integrated an LLM" to "I built every stage, I can say what each one
 - Python-specific design (4.3): `doctodeck/costs/guardrails.py`. `GuardedLlmClient` wraps each real client innermost (ledger → cache → guard → provider): cached answers are still served at the cap, and refusals are recorded in the ledger (outcome = code, $0). Checks before sending: input tokens estimated at characters ÷ 3 (errs high, no network) over `MAX_INPUT_TOKENS` (default 8,000) → `INPUT_TOO_LARGE` 413; a model with no price → `UNPRICED_MODEL` 503 (fail closed: the cap can't measure it); `Ledger.spent(today)` ≥ `DAILY_SPEND_CAP_USD` (default $1.00, UTC day) → `SPEND_CAP_REACHED` 503. The fake isn't wrapped, so it keeps working. The generator's `max_source_chars` cut (2.1) stays the truncate-and-report part; the budget is the backstop for other paths (e.g. a huge plan outline). The cap is soft: calls in flight when it's crossed may overshoot it (a hard cap would reserve worst-case cost first). The eval CLI uses the same guardrails, and runs stop (resumable) on the cap or an unpriced model. Panel 4 shows the cap.
 - Failure injection: 20 concurrent generate calls on a balance that covers 5 → exactly 5 succeed and the balance never goes negative; a provider error charges nothing; a client disconnect after a successful call still charges; reaching the daily cap refuses real providers but the fake still answers.
 - Lab command: `uv run pytest -k layer4`
-- [ ] CLI challenge
+- [x] CLI challenge (2026-12-01: the layer's builds, 4.1–4.3 all ticked; see each milestone)
 - [ ] Study Group deck & drill (exercise ids: )
 - [ ] Azimuth checkpoint
 - [ ] Field report (draft: docs/publications/layer-4.md, URL: )
@@ -145,10 +163,15 @@ goes from "I integrated an LLM" to "I built every stage, I can say what each one
 
 ## Pay It Back to AnkiX
 Carried over from the C# kata (`../doc-to-deck-pipeline/plan.md`); tick each in only one of the two plans.
-- [ ] PDF outline detection never fires: `DocumentParserService.cs` splits PdfPig's `page.Text`, which has no line breaks. Fix: `ContentOrderTextExtractor.GetText(page)`, plus a test asserting section titles.
+- [ ] PDF outline detection never fires: `DocumentParserService.cs` splits PdfPig's `page.Text`, which has no line breaks. Fix: `ContentOrderTextExtractor.GetText(page)`, plus a test asserting section titles. Once lines exist (Azimuth, 2026-12-01), also remove page numbers before counting headers and footers (`#L192-L245`), or a footer above a page number survives.
 - [ ] Cards are assigned to modules round-robin, ignoring the model's intent (`BulkCardGenerationService.cs`). Fix: `moduleIndex` in the schema.
 - [ ] Batch generation silently drops source text past `MaxIngestSourceChars` (`StructuredLlmClientBase.cs`, `AiPricingTiers.cs`). Fix: fan out per module, or at least surface a `truncated` flag.
 - [ ] New: AnkiX's ANSWER_LEAK rule (`EvaluateCardQuality`: any 7+ letter answer word found in the question) flags shared vocabulary, not leaks: on Claude's golden-set decks it flagged 14% (v1) and 35% (v2) of cards, with one real leak among them. Fix: flag only an answer that adds no content word the question lacks, or a question asking for a number that it already contains (the kata's `quality_gate._leaks_answer`, 2026-11-29).
+- [ ] New (found 2026-12-01 while preparing the Layer 1 deck): AnkiX's flat-file card import (`DecksController.cs` `ParseFlatFileContent`) has two silent data-loss bugs. (a) It treats line 1 as a header if the line contains "prompt", "question" or "front" anywhere, answer included, so a real first card such as "Which question…" is dropped. (b) `ParseCsvLine` toggles quoting on every `"`, so quote marks inside a TSV field vanish, and an unbalanced one swallows the tab. Fix: decide the header from the first cell only, against exact names, and for TSV split on tabs without quote handling (or follow RFC 4180 quoting only when the field starts with a quote). The JSON import has neither problem: the kata's decks use it.
+- [ ] New (2026-12-01): a user with the right permissions can't easily find a Study Group's slug or an exercise's id in the UI. Recording the Layer 1 drills took a look in the Supabase tables. Fix: show the slug on the group's settings or overview page and the id on the exercise's detail or edit view (with a copy button), for anyone allowed to manage them.
+- [ ] New (Azimuth, Layer 1): `ParseMarkdownAsync` drops a heading whose body is only blank lines. The usual `# Part 1`, blank line, `## Chapter A` loses "Part 1" from the outline (`src/backend/AnkiX.Api/Services/Ai/DocumentParserService.cs#L636-L661`). Fix: decide by word count alone (always add the section when a heading closes it), with a test using that exact input.
+- [ ] New (Azimuth, Layer 1, also in the kata): `CleanHeadingTitle` trims every trailing `#`, so "## Learning C#" becomes "Learning C" (`#L885-L889`; the kata had the same bug, fixed on 2026-12-01 with 4 tests). CommonMark only strips a closing run of `#` that follows a space. Fix: strip with `\s+#+\s*$`, and test "C#" and "F#".
+- [ ] New (Azimuth, Layer 1): `ParseMarkdownAsync` removes page-number-looking lines (`#L670`), even inside code blocks, so a line "42" or "3 / 4" disappears from a Markdown document. Fix: apply `PageNumberRegex` to PDFs only.
 - [ ] New: AnkiX has no offline eval of its prompts. A prompt or model change ships unmeasured. Fix: port the Layer 3 golden set and runner (or call the kata's runner against AnkiX's prompts).
 
 ## Decisions
@@ -191,3 +214,5 @@ Carried over from the C# kata (`../doc-to-deck-pipeline/plan.md`); tick each in 
 - 2026-11-30: second calibration (`evals/labels/calibration-gemini-2.md`, 5 Gemini calls). Seeded defects: 16 of 16 caught, every one scored 1 on its target, including the subtle ones (1,628.89 for 1,647.01; one year for six months). The judge marks down the right criterion, not the whole card: on 15 of 16, the other criteria stay at 3 to 5 (scores read back from the cache at $0); only "What does this header control?" got 1 on everything. Your 30 real cards: about the same as run 1 (exact 100/90/83/70%, κ n/a, 0.46, 0.00, -0.05), and the unambiguous gap stays one-sided: all five cards you scored 3 got 5 from the judge. Verdict: trusted for faithful and atomic as a detector of clear failures; worth and unambiguous only as a rough signal, since it is more lenient than you there and has rated worked numbers lower than you twice. Caveats: the seeded defects were written against the rubric, so they are cleaner than real faults; 46 cards; one judge run, so its consistency between runs is unmeasured.
 - 2026-11-30: calibration committed (`ef833c9`). Judging whole runs built (all tests green, ruff clean). Gemini judged Claude v1 (`20261129T173725Z`, 50 cards, 5 calls) and 4 of 5 documents of v2 (`20261129T173804Z`, 42 cards; sql-joins stopped on the daily free limit, resumed and finished on 2026-12-01). Faithful failures: 0% in both, no hallucinated facts. Atomic: v1 0%, v2 7% (3 cards). All three are v2's own rules at work: a comparison in one answer (compound vs simple interest), a worked number added to a formula, and an extra date. Worth (rough): 4% vs 2%. So v2's +7 to +9 points of fact coverage cost a few less-atomic cards, a trade-off to tune in a v3 rather than a reason to go back
 - 2026-12-01: v2 judging finished (sql-joins, 9 cards; one Gemini 503 retried). Final, 50 vs 51 cards: faithful 0% / 0%, atomic 0% / 6%, unambiguous 0% / 2%, worth 4% / 2%. The one unambiguous failure is a real broken card ("Which SQL clause adds WHERE o.id IS NULL…?" answered with the pattern's name). v1's worth failures include the sqlite3 "running the examples" card, the same card the must-not rule caught: the judge and the term rule agree. 3.3 done
+- 2026-12-01: 3.3 pushed (`9b8f5c9`). CLI challenge boxes ticked for layers 2–4. Layer 1 Study Group material drafted (JSON deck, 3 drills, 2 of them checked as AnkiX runs them), added to AnkiX the same day (group `ankix-kata-doc-to-deck-py`, exercises 704–706). Found on the way: AnkiX's TSV import drops quote marks and can drop the first card, and slugs and exercise ids are hard to find in the UI (both Pay It Back). Layer 1 Azimuth done against live AnkiX: three new Pay It Back items (empty-heading sections dropped in Markdown, `C#` headings cut to `C` in both parsers, page numbers removed from Markdown).
+- 2026-12-01: kata fix from the Layer 1 Azimuth: Markdown headings keep a '#' that ends a word ("Learning C#"), and only a closing run after whitespace is stripped (`parser.py` `_MD_CLOSING_HASHES`; 4 new tests, 382 green). Drill 704's solution had the same bug; its solution and tests are updated in `layer-1-drills.md` (the new test fails the old solution).

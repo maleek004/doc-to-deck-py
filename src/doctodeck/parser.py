@@ -30,6 +30,10 @@ _LINE_BREAK = re.compile(r"\r\n|\r|\n")
 # Markdown: 1-6 '#' at the very start of the line, at least one whitespace, then the title.
 _MD_HEADING = re.compile(r"(#{1,6})\s+(.+)")
 
+# Markdown: an optional closing run of '#' ("## Setup ##"). CommonMark strips it only after whitespace, so the
+# '#' in "Learning C#" stays. (AnkiX's Trim('#') and the old rstrip("#") both cut it to "Learning C".)
+_MD_CLOSING_HASHES = re.compile(r"\s+#+\s*$")
+
 # PDF: "1. Introduction", "2.3 Async streams", "1.2.1 Scope". The title must start with a capital
 # letter; Python's re has no \p{Lu}, so that part is checked with str.isupper() in code.
 _PDF_NUMBERED = re.compile(r"(\d+(?:\.\d+)*)\.?\s+(\S.*)")
@@ -130,7 +134,7 @@ def _parse_markdown(data: bytes, title: str) -> ParsedDocument:
 
         heading = None if in_code_fence else _MD_HEADING.fullmatch(line)
         if heading:
-            heading_title = heading.group(2).strip().rstrip("#").strip()  # "# Title ##" -> "Title"
+            heading_title = _MD_CLOSING_HASHES.sub("", heading.group(2).strip())  # "# Title ##" -> "Title"
             outline.add_heading(heading_title, level=len(heading.group(1)))
         else:
             outline.add_line(line)

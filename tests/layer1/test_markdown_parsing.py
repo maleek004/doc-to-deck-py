@@ -66,6 +66,21 @@ def test_closing_hashes_are_trimmed_from_the_title():
     assert doc.sections[0].title == "Title"
 
 
+@pytest.mark.parametrize(
+    ("heading", "title"),
+    [
+        ("## Learning C#", "Learning C#"),  # a '#' that is part of the last word stays (Azimuth, Layer 1)
+        ("## F#", "F#"),
+        ("## C# ##", "C#"),  # a closing run after a space still goes
+        ("## C#  #  ", "C#"),
+    ],
+)
+def test_only_a_closing_run_of_hashes_after_a_space_is_trimmed(heading, title):
+    doc = parse(f"{heading}\nbody\n")
+
+    assert doc.sections[0].title == title
+
+
 def test_windows_and_old_mac_line_endings_do_not_leak_into_titles():
     doc = parse("# First\r\nbody one\r\n# Second\rbody two\r")
 
