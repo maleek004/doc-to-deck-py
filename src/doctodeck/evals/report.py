@@ -2,12 +2,16 @@
 
 Built for the one question an eval answers: "did this change make the decks better, and what did it cost?" So the
 first table puts the headline metrics side by side, the second shows fact coverage per document (an average can
-hide one document getting much worse), and the last lists what the newest run still misses.
+hide one document getting much worse), and the last lists what the newest run still misses. When a run has been
+judged (3.3), a Judge section adds the judge's failure rates and the newest run's cards that fail a trusted criterion.
 """
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import Any
 
+from doctodeck.evals.judge import Criterion
+from doctodeck.evals.judging import TRUSTED, JudgementFile, failing_cards, summarize_judgements
 from doctodeck.evals.metrics import SetSummary, summarize
 from doctodeck.evals.runner import RunFile
 from doctodeck.pipeline.models import QualityFlag
@@ -16,7 +20,7 @@ from doctodeck.pipeline.models import QualityFlag
 @dataclass(frozen=True)
 class _Row:
     label: str
-    value: Callable[[SetSummary], float | int | None]
+    value: Callable[[Any], float | int | None]  # reads a SetSummary (or a JudgeSummary, for the judge's rows)
     show: Callable[[float | int], str]
     better: str = ""  # "up", "down" or "" (neither): sets the arrow on a change
 
@@ -57,6 +61,15 @@ ROWS = [
     _Row("Cost (list price)", lambda s: s.cost_usd, _usd, "down"),
     _Row("Deck latency p50", lambda s: s.deck_latency_p50_ms, _ms, "down"),
     _Row("Deck latency p95", lambda s: s.deck_latency_p95_ms, _ms, "down"),
+]
+
+
+JUDGE_ROWS = [
+    _Row(f"Fails {c} (< 4){'' if c in TRUSTED else ', rough'}", lambda s, c=c: s.fail_rates[c], _pct, "down")
+    for c in Criterion
+] + [
+    _Row("Cards judged", lambda s: s.cards, _int),
+    _Row("Judge errors (documents)", lambda s: s.judge_errors, _int, "down"),
 ]
 
 
@@ -103,9 +116,12 @@ def summary_rows(summary: SetSummary) -> list[tuple[str, str]]:
     return [(row.label, _cell(row.value(summary), row)) for row in ROWS]
 
 
-def markdown_report(runs: Sequence[RunFile]) -> str:
+def markdown_report(runs: Sequence[RunFile], judgements: Sequence[JudgementFile | None] = ()) -> str:
+    """`judgements`, when given, line up with `runs`: the judgement of each run, or None if it wasn't judged."""
     if not runs:
         raise ValueError("no runs to report")
+    if judgements and len(judgements) != len(runs):
+        raise ValueError("one judgement (or None) per run")
     summaries = [run_summary(run) for run in runs]
     compare = len(runs) == 2
     out = ["# Eval report", ""]
@@ -130,6 +146,9 @@ def markdown_report(runs: Sequence[RunFile]) -> str:
         values = [None if s is None else row.value(s) for s in summaries]
         rows.append([row.label, *(_cell(v, row) for v in values)] + ([_change(*values, row)] if compare else []))
     out += _table(header, rows)
+
+    if any(judgements):
+        out += _judge_section(runs, judgements, compare)
 
     out += ["", "## Fact coverage by document", ""]
     case_ids = list(dict.fromkeys(case_id for run in runs for case_id in run.header.cases))
@@ -158,3 +177,29 @@ def markdown_report(runs: Sequence[RunFile]) -> str:
     if hits:
         out += ["", "Must-not hits: " + ", ".join(f"{case_id}/{rule}" for case_id, rule in hits) + "."]
     return "\n".join(out) + "\n"
+
+
+def _judge_section(runs: Sequence[RunFile], judgements: Sequence[JudgementFile | None], compare: bool) -> list[str]:
+    summaries = [None if j is None else summarize_judgements(j) for j in judgements]
+    judges = sorted({s.judge for s in summaries if s})
+    out = ["", "## Judge", "", f"Scored by {', '.join(judges)}; trusted on {' and '.join(sorted(TRUSTED))} "
+           "(calibrated against hand labels), a rough signal on the rest.", ""]  # fmt: skip
+    if compare and len(judges) > 1:
+        out += ["⚠️ The two runs were judged by different judges: their scores aren't comparable.", ""]
+    header = ["Metric", *(_name(run) for run in runs)] + (["Change"] if compare else [])
+    rows = []
+    for row in JUDGE_ROWS:
+        values = [None if s is None else row.value(s) for s in summaries]
+        rows.append([row.label, *(_cell(v, row) for v in values)] + ([_change(*values, row)] if compare else []))
+    out += _table(header, rows)
+
+    newest, judged = runs[-1], judgements[-1]
+    if judged is not None:
+        failing = failing_cards(newest, judged)
+        out += ["", f"### Failing {' or '.join(sorted(TRUSTED))} in {newest.header.run_id}", ""]
+        for f in failing:
+            out += [f"- **{f.case_id}** {f.criterion} {f.score}: {f.card.front!r} → {f.card.back!r}",
+                    f"  - Judge: {f.reason}"]  # fmt: skip
+        if not failing:
+            out.append("None.")
+    return out

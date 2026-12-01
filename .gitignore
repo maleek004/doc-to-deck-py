@@ -22,6 +22,7 @@ out/
 *.db-shm
 *.db-wal
 evals/runs/
+evals/judgements/
 
 # --- tooling caches ---
 .pytest_cache/

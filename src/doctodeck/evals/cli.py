@@ -6,6 +6,7 @@
     uv run doctodeck-eval report evals/runs/<a>.jsonl evals/runs/<b>.jsonl --out evals/report.md
     uv run doctodeck-eval label-sheet evals/runs/<a>.jsonl evals/runs/<b>.jsonl   # cards to label by hand
     uv run doctodeck-eval calibrate --judge gemini        # the judge vs your labels (evals/labels/cards.toml)
+    uv run doctodeck-eval judge evals/runs/<id>.jsonl --judge gemini     # judge a whole run; `report` shows it
 
 Keys come from the environment or `.env` in the current folder, like the app. Real providers always run behind
 the response cache (LLM_CACHE, or data/llm-cache.sqlite3 when unset) unless --no-cache: a rerun of an unchanged
@@ -27,6 +28,13 @@ from doctodeck.costs.ledger import Ledger
 from doctodeck.costs.prices import PRICES
 from doctodeck.evals.golden import GOLDEN_DIR, load_golden_set
 from doctodeck.evals.judge import JudgeNotIndependent
+from doctodeck.evals.judging import (
+    JUDGEMENTS_DIR,
+    JudgementFileError,
+    find_judgements,
+    judge_run,
+    summarize_judgements,
+)
 from doctodeck.evals.labels import (
     LABELS_PATH,
     LabelSheetError,
@@ -68,6 +76,7 @@ def _parser() -> argparse.ArgumentParser:
     report = commands.add_parser("report", help="Markdown report of one or more run files")
     report.add_argument("runs", nargs="+", type=Path, metavar="RUN_FILE")
     report.add_argument("--out", type=Path, help="write the report here instead of printing it")
+    report.add_argument("--judgements-dir", type=Path, default=JUDGEMENTS_DIR, help=argparse.SUPPRESS)
 
     sheet = commands.add_parser("label-sheet", help="sample cards from run files into a sheet to label by hand")
     sheet.add_argument("runs", nargs="+", type=Path, metavar="RUN_FILE")
@@ -79,6 +88,12 @@ def _parser() -> argparse.ArgumentParser:
     cal.add_argument("--labels", type=Path, default=LABELS_PATH, help=f"default: {_rel(LABELS_PATH)}")
     cal.add_argument("--out", type=Path, help="also write the report here")
     cal.add_argument("--no-cache", action="store_true", help="call the judge even for a repeat request")
+
+    jdg = commands.add_parser("judge", help="judge every deck of a run file (resumes if judged before)")
+    jdg.add_argument("run", type=Path, metavar="RUN_FILE")
+    jdg.add_argument("--judge", required=True, help="the judging provider; must differ from the run's provider")
+    jdg.add_argument("--no-cache", action="store_true", help="call the judge even for a repeat request")
+    jdg.add_argument("--judgements-dir", type=Path, default=JUDGEMENTS_DIR, help=argparse.SUPPRESS)
     return parser
 
 
@@ -148,7 +163,8 @@ def _finish(run: RunFile) -> int:
 
 
 def _report(args: argparse.Namespace) -> int:
-    text = markdown_report([read_run(path) for path in args.runs])
+    runs = [read_run(path) for path in args.runs]
+    text = markdown_report(runs, [find_judgements(run, args.judgements_dir) for run in runs])
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text, encoding="utf-8", newline="\n")
@@ -185,6 +201,27 @@ async def _calibrate(args: argparse.Namespace) -> int:
     return 0 if result.judged else 1
 
 
+async def _judge(args: argparse.Namespace) -> int:
+    run = read_run(args.run)
+    cases = {case.id: case for case in load_golden_set()}
+    cache = None if args.no_cache else _cache()
+    async with httpx.AsyncClient() as http:
+        llms = build_registry(http, cache, Ledger.from_env(), Guardrails.from_env())
+        try:
+            judged = await judge_run(run, llms.get(args.judge), cases, args.judgements_dir, progress=print)
+        finally:
+            await llms.aclose()
+    summary = summarize_judgements(judged)
+    print()
+    for criterion, rate in summary.fail_rates.items():
+        print(f"Fails {criterion}: {'n/a' if rate is None else f'{rate:.0%}'}")
+    print(f"Judgement file: {_rel(judged.path)}. See it with: doctodeck-eval report {_rel(run.path)}")
+    if judged.stopped:
+        print(f"Stopped at {judged.stopped.case_id}. Run the same command again to carry on.")
+        return EXIT_INCOMPLETE
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     _load_env()
@@ -196,9 +233,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             return asyncio.run(_run(args))
         if args.command == "calibrate":
             return asyncio.run(_calibrate(args))
+        if args.command == "judge":
+            return asyncio.run(_judge(args))
         return _label_sheet(args) if args.command == "label-sheet" else _report(args)
     # LlmError here: e.g. an unknown provider, before anything ran
-    except (RunFileError, LlmError, LabelSheetError, JudgeNotIndependent) as ex:
+    except (RunFileError, LlmError, LabelSheetError, JudgeNotIndependent, JudgementFileError) as ex:
         print(f"Error: {ex}", file=sys.stderr)
         return 1
 
