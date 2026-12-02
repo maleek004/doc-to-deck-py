@@ -174,7 +174,7 @@ goes from "I integrated an LLM" to "I built every stage, I can say what each one
   | Fake provider | scripted `FakeLlmClient` with injected faults; evals run on it in tests | `MockGeminiClient`, served when a key is missing (Layer 2) | same purpose for tests; AnkiX's also reaches users when a key is missing (Layer 2 row) |
 
   Insight: AnkiX already collects the evidence an eval needs, and throws it away. Every generated card is reviewed by a person in the staging modal (approved, edited or rejected), which is exactly the human label the kata had to make by hand for 46 cards. At commit only the approved cards travel, with no link back to the generation, the prompt version or the gate's flags. Log the review outcome per card (original text, final text, approved or not, flags, model, prompt version), and two measurements come free: the gate's precision (do users reject flagged cards more often?) and a before/after for every prompt change. Second theme: the only test that calls a real model asserts existence (`NotEmpty(Cards)`), Part 1's lesson in a new place, and the quality rules live in two copies that disagree.
-- [ ] Field report (draft: docs/publications/layer-3.md, URL: )
+- [x] Field report (draft: docs/publications/layer-3.md; published on Medium 2026-12-02: https://medium.com/@mubaraqabdulmaleek/a-tale-from-the-field-the-judge-agreed-with-me-it-meant-nothing-332f691cdafd)
 
 ### Layer 4: Cost accounting and guardrails (slimmed from the C# kata's billing layer)
 - Anchor: `AiPricingTiers.cs` (prices; ingest fee on the text actually sent); `AiCreditService.cs` (atomic deduction + ledger, idempotent grant); `DocumentsAiController.cs` (pre-flight → call → deduct on success, charge at generation, no cancellation for the charge)
@@ -272,3 +272,4 @@ Carried over from the C# kata (`../doc-to-deck-pipeline/plan.md`); tick each in 
 - 2026-12-02: Layer 2 field report published on Medium (URL in Layer 2's Field report box), with the folder-card header. Layer 2 done. Not committed
 - 2026-12-02: Layer 3 Study Group material added to AnkiX (134-card deck; exercises 728, 729, 730). Not committed
 - 2026-12-02: Layer 3 Azimuth done against ankiX `0443924` (11 rows; AnkiX has no eval layer, so its quality signals were compared with the kata's harness). Added four Pay It Back items: staging-modal review outcomes thrown away, the gate duplicated in JavaScript, no prompt version, and a live smoke test that asserts existence. Confirmed the offline-eval item. Not committed
+- 2026-12-02: Layer 3 field report published on Medium ("The Judge Agreed With Me. It Meant Nothing."), with a header and the three tables as images. Layer 3 done; next is Layer 4
